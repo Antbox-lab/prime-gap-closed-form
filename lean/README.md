@@ -5,10 +5,12 @@ Two files, two different jobs.
 | file | what it is | what it does |
 |---|---|---|
 | `Contract.lean` | numerical contract | recomputes 7 CDF values and compares with Python |
-| `Product.lean`  | proved skeleton + runtime check | the product cannot exceed 1 and strictly shrinks |
+| `Product.lean`  | proved skeleton | the product cannot exceed 1 and strictly shrinks |
+| `Pmf.lean`      | proved telescope | the pmf sums exactly to CDF(2n) at every finite stage |
 
     lean --run Contract.lean
     lean --run Product.lean
+    lean --run Pmf.lean
 
 ---
 
@@ -59,7 +61,37 @@ Runtime output:
 
 ---
 
-## On Mathlib
+## Pmf.lean — the pmf telescopes onto CDF
+
+With \(f_k = 1 - D_k(1+a_k/L) \in (0,1)\) and \(S_n = \prod_{k\le n} f_k\), the pmf is the step
+\(p_k = S_{k-1} - S_k\). Summing is a telescope:
+
+$$\sum_{k\le n} p_k = S_0 - S_n = 1 - S_n = \mathrm{CDF}(2n)$$
+
+    numSum_eq    the numerator of the partial sum, over the common denominator Q_n,
+                 equals Q_n - P_n
+    pmf_sums     therefore  numSum + numProd = denProd
+    numSum_pos   the numerator is strictly positive when the list is non-empty
+
+Axioms: `propext` and `Quot.sound` only. Perturbing `q - p` to `q + p`, or to `0`,
+makes the file fail to compile.
+
+Runtime:
+
+    sum pmf = 0.985734
+    cdf(80) = 0.985734
+    |sum - cdf| = 0.000000
+    0 runtime failure(s)
+
+**What this closes**: at every finite stage the pmf sums *exactly* to CDF(2n) — not
+approximately, not by construction of a separate normalisation.
+
+**What it does not close**: \(S_n \to 0\) as \(n \to \infty\), i.e. that the sum tends to 1.
+That is a limit of an infinite product; it needs Mathlib. So "sums to 1" is half proved:
+the algebraic identity is closed, the limit is not.
+
+---
+
 
 Mathlib was **not** installed. Not because the machine is too small (10 TB disk, 8 GB RAM, 4 cores, GitHub at 4 MB/s) but because `lake exe cache get` only talks to `mathlib.lean-cache.com`, which is unreachable here (proxy CONNECT 502; direct DNS does not resolve either). Without the cache, installing Mathlib means a full local build: roughly 5–8 h on 4 cores, `-j2` to keep peak memory under 8 GB, and a few large files may still OOM.
 
